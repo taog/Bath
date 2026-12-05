@@ -798,7 +798,7 @@ const S = new THREE.Scene(); S.background = new THREE.Color(0x1b1d21);
 const pm = new THREE.PMREMGenerator(R); S.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; S.environmentIntensity = 0.55;
 const OV = new THREE.Scene(); // overlays (dims, tags, flags) – drawn on top
 const small = matchMedia('(max-width: 760px)').matches;
-let fast = small; try { const v = localStorage.getItem('fb_fast'); if (v !== null) fast = v === '1'; } catch (e) {}
+let fast = false; try { const v = localStorage.getItem('fb_fast2'); if (v !== null) fast = v === '1'; } catch (e) {}
 
 // materials
 const wal = walnutTex([104, 70, 47], 7), walIn = walnutTex([132, 92, 64], 19);
@@ -1163,7 +1163,7 @@ function applyQuality() {
   const useRefl = q && cam === persp && view !== 'detail' && !space; reflector.visible = useRefl; flatMirror.visible = !useRefl;
   if (q && !composer) makeComposer(); resize();
   const b = $('bFast'); if (b) { b.classList.toggle('on', fast); }
-  try { localStorage.setItem('fb_fast', fast ? '1' : '0'); } catch (e) {}
+  try { localStorage.setItem('fb_fast2', fast ? '1' : '0'); } catch (e) {}
 }
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; fatMat.resolution.set(w, h); R.setSize(w, h, false); persp.aspect = w / h; persp.updateProjectionMatrix();
