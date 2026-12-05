@@ -79,7 +79,7 @@ aside{transition:transform .25s ease,opacity .25s}
   <div class="bar top">
     <button id="menu">☰ Views</button>
     <button id="bFront">Front</button><button id="bTop">Top</button><button id="b3d">3D</button><button id="bSpace">3D space</button><button id="bSpin">Spin</button><span class="sep"></span>
-    <button id="bMarks">Detail callouts</button><button id="bDims" class="on">Dimensions</button><button id="bGhost">Context</button><button id="bRoom">Room walls</button><button id="bTags">Finish tags</button><button id="bFlags" class="on">Open items</button><button id="bOpen">Open fronts</button><span class="sep"></span><button id="bFast">Fast mode</button>
+    <button id="bMarks">Detail callouts</button><button id="bDims">Dimensions</button><button id="bGhost">Context</button><button id="bRoom">Room walls</button><button id="bTags">Finish tags</button><button id="bFlags" class="on">Open items</button><button id="bOpen">Open fronts</button><span class="sep"></span><button id="bFast">Fast mode</button>
   </div>
 
   <div id="hint">3D view – use Front / Top to go back to the flat drawing</div>
@@ -1118,8 +1118,9 @@ const VIEWS = {
   space: { pos: [205, 118, 215], tgt: [76, 46, 12] },
 };
 function setView(v) { clearDetail(); mzSet(MZ[0]); setViewKeep(v); setSpace(!showRoom); if (!showRoom) poche.visible = false; }
+function dimsOff() { showDims = false; $('bDims').classList.remove('on'); }
 function setViewKeep(v) {
-  view = v; R.clippingPlanes = []; poche.visible = v === 'plan'; const gl = millG.getObjectByName('vanity'); if (gl && gl.userData.glow) gl.userData.glow.visible = !(v === 'plan' || v === 'elev'); showDims = v === 'elev' || v === 'plan'; showTags = v === 'elev'; $('bTags').classList.toggle('on', showTags); $('bDims').classList.toggle('on', showDims);
+  view = v; dimsOff(); R.clippingPlanes = []; poche.visible = v === 'plan'; const gl = millG.getObjectByName('vanity'); if (gl && gl.userData.glow) gl.userData.glow.visible = !(v === 'plan' || v === 'elev'); showTags = v === 'elev'; $('bTags').classList.toggle('on', showTags); $('bDims').classList.toggle('on', showDims);
   document.querySelectorAll('[data-view],[data-det],[data-el]').forEach(b => b.classList.toggle('on', b.dataset.view === v || b.dataset.el === v));
   const walk = v === 'walk'; frontWall.visible = true; ceilG.visible = true;
   if (v === 'elev' || v === 'plan') {
@@ -1211,9 +1212,8 @@ function mzSet(it) { if (!it) return; mzCur = it; if (window.__montaz) window.__
 function loadDetail(id) {
   const D = DETAILS.find(x => x.id === id); if (!D) return;
   mzSet(MZ.find(i => i.det === id) || MZ.find(i => i.el === D.iso[0]));
-  clearDetail(); view = 'detail'; detail = D; curEl = D.iso[0];
+  clearDetail(); view = 'detail'; detail = D; curEl = D.iso[0]; dimsOff();
   document.querySelectorAll('[data-view],[data-det]').forEach(b => b.classList.toggle('on', b.dataset.det === id));
-  showDims = true; $('bDims').classList.add('on');
   for (const c of millG.children) { const on = D.iso.includes(c.name); c.visible = on || ghost; setGhost(c, !on); }
   roomG.visible = showRoom; ceilG.visible = false; frontWall.visible = false; poche.visible = false; setSpace(!showRoom);
   const gl = millG.getObjectByName('vanity'); if (gl && gl.userData.glow) gl.userData.glow.visible = false;
@@ -1262,26 +1262,29 @@ function markerAt(e) {
 }
 
 
-function toPersp() { // leave the flat view → whole model in 3D with all overall dimensions
-  const dir = ortho.position.clone().sub(octl.target).normalize();
+function toPersp() { // flat view → 3D perspective. In a detail: stay zoomed on that detail (whole model, no section cut).
+  const t = octl.target.clone(), dir = ortho.position.clone().sub(t).normalize();
   if (Math.abs(dir.y) > 0.98) dir.set(0, 0.98, 0.2).normalize();
-  if (view === 'detail') clearDetail();
   R.clippingPlanes = []; setSides(false); poche.visible = false;
-  view = '3d-free'; showDims = true; $('bDims').classList.add('on'); setSpace(!showRoom);
-  document.querySelectorAll('[data-view],[data-det],[data-el]').forEach(b => b.classList.remove('on'));
-  const bb = new THREE.Box3().setFromObject(millG); bb.expandByPoint(new THREE.Vector3(-14, -14, 0)); bb.expandByPoint(new THREE.Vector3(L.vA1 + 22, MIRROR.y1 + 16, 34));
-  const c = bb.getCenter(new THREE.Vector3()), r = bb.getSize(new THREE.Vector3()).length() / 2;
-  const d = r / Math.sin(THREE.MathUtils.degToRad(38) / 2) * 0.95;
-  const g3 = new THREE.Vector3(0.62, 0.42, 0.66).normalize(); // general 3/4 view, like '3D space'
-  persp.fov = 38; persp.up.set(0, 1, 0); persp.position.copy(c).addScaledVector(g3, d); persp.near = Math.max(0.5, d / 300); persp.far = d * 40; persp.updateProjectionMatrix();
-  ctl.target.copy(c); ctl.minDistance = 0.5; ctl.maxDistance = 1500; ctl.enablePan = true; ctl.enableZoom = true; ctl.rotateSpeed = 1;
+  let c, d;
+  if (view === 'detail' && detail) {
+    c = t.clone(); const hh = (ortho.top - ortho.bottom) / ortho.zoom; d = hh / 2 / Math.tan(THREE.MathUtils.degToRad(38) / 2);
+    const bb = tagTargets[detail.iso[0]]; for (const ch of millG.children) if (!detail.iso.includes(ch.name)) ch.visible = false; // declutter: only this element
+    if (detail.cam === 'side') { c.x = bb ? bb.min.x + 1 : 0; dir.add(new THREE.Vector3(0, 0.25, 0.75)).normalize(); } // look at the end where the profile shows, a bit from the front
+    else if (detail.cam === 'top') { c.y = detail.clip ? detail.clip.at - 6 : c.y; }
+    else if (detail.cam === 'front') { c.z = bb ? bb.max.z : 24; dir.add(new THREE.Vector3(0.25, 0.12, 0)).normalize(); }
+  } else {
+    dimsOff(); view = '3d-free'; setSpace(!showRoom); document.querySelectorAll('[data-view],[data-det],[data-el]').forEach(b => b.classList.remove('on'));
+    const bb = new THREE.Box3().setFromObject(millG); c = bb.getCenter(new THREE.Vector3()); d = bb.getSize(new THREE.Vector3()).length() / 2 / Math.sin(THREE.MathUtils.degToRad(19)) * 0.95;
+  }
+  persp.fov = 38; persp.up.set(0, 1, 0); persp.position.copy(c).addScaledVector(dir, d); persp.near = Math.max(0.05, d / 300); persp.far = Math.max(2000, d * 40); persp.updateProjectionMatrix();
+  ctl.target.copy(c); ctl.minDistance = 0.3; ctl.maxDistance = 1500; ctl.enablePan = true; ctl.enableZoom = true; ctl.rotateSpeed = 1;
   cam = persp; octl.enabled = false; ctl.enabled = true; anim = null; ctl.update(); applyQuality();
-  $('card').innerHTML = '<h3>Whole model</h3><div class="refs">All overall dimensions – M120.10 elev A, M120.11 plan 1</div><p>Pick a view or a detail bubble to zoom in again.</p>';
   const hint = $('hint'); if (hint) { hint.style.opacity = 1; clearTimeout(hint._t); hint._t = setTimeout(() => hint.style.opacity = 0, 2500); }
 }
 
 // ---------- UI ----------
-let showDims = true, showTags = true, showFlags = true, openK = 0, openT = 0;
+let showDims = false, showTags = true, showFlags = true, openK = 0, openT = 0;
 function toggle(id, f) { const b = $(id); b.onclick = () => { b.classList.toggle('on', f()); }; }
 function ui() {
   $('proj').innerHTML = `<b>${PROJECT.name}</b><br>${PROJECT.address}<br>${PROJECT.room}`;
