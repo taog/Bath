@@ -1045,7 +1045,7 @@ function textSprite(txt, o = {}) {
   const W = c.width, H = c.height;
   if (o.hex) { g2.fillStyle = '#fff'; g2.strokeStyle = '#222'; g2.lineWidth = 3; g2.beginPath(); const k = 16; g2.moveTo(k, 2); g2.lineTo(W - k, 2); g2.lineTo(W - 2, H / 2); g2.lineTo(W - k, H - 2); g2.lineTo(k, H - 2); g2.lineTo(2, H / 2); g2.closePath(); g2.fill(); g2.stroke(); g2.fillStyle = '#111'; }
   else if (o.flag) { g2.fillStyle = '#f0a020'; g2.beginPath(); g2.arc(W / 2, H / 2, H / 2 - 2, 0, 7); g2.fill(); g2.fillStyle = '#1b1d21'; }
-  else { g2.fillStyle = '#ffffff'; g2.fillRect(0, 0, W, H); g2.strokeStyle = '#ff4d3d'; g2.lineWidth = 5; g2.strokeRect(2.5, 2.5, W - 5, H - 5); g2.fillStyle = '#8f0f06'; g2.font = `800 ${fs}px "Helvetica Neue",Arial,sans-serif`; }
+  else { g2.fillStyle = 'rgba(255,255,255,0.78)'; g2.fillRect(0, 0, W, H); g2.strokeStyle = 'rgba(229,72,58,0.65)'; g2.lineWidth = 3; g2.strokeRect(1.5, 1.5, W - 3, H - 3); g2.fillStyle = '#8f0f06'; g2.font = `700 ${fs}px "Helvetica Neue",Arial,sans-serif`; }
   g2.fillText(txt, W / 2, H / 2 + 2);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
@@ -1058,14 +1058,14 @@ function dim(axis, a, b, at, z = 34, txt) {
   if (axis === 'x') { P.push([a, at, z], [b, at, z], [a - T, at - T, z], [a + T, at + T, z], [b - T, at - T, z], [b + T, at + T, z], [a, at - 2, z], [a, at + 2, z], [b, at - 2, z], [b, at + 2, z]); }
   else { P.push([at, a, z], [at, b, z], [at - T, a - T, z], [at + T, a + T, z], [at - T, b - T, z], [at + T, b + T, z], [at - 2, a, z], [at + 2, a, z], [at - 2, b, z], [at + 2, b, z]); }
   segs(dimG, P);
-  const s = textSprite(txt || fmt(Math.abs(b - a)), { h: 5 }); if (axis === 'x') s.position.set((a + b) / 2, at + 2.4, z); else { s.position.set(at - 1.2 - s.scale.x / 2, (a + b) / 2, z); }
+  const s = textSprite(txt || fmt(Math.abs(b - a)), { h: 4 }); if (axis === 'x') s.position.set((a + b) / 2, at + 2.4, z); else { s.position.set(at - 1.2 - s.scale.x / 2, (a + b) / 2, z); }
   if (axis === 'y') s.userData.vert = true; dimG.add(s);
 }
 function dimP(axis, a, b, at, txt) { // plan dims in XZ plane at y=40; axis 'x' (at = z) or 'z' (at = x)
   const y = 40, T = 0.8, P = [];
   if (axis === 'x') P.push([a, y, at], [b, y, at], [a - T, y, at + T], [a + T, y, at - T], [b - T, y, at + T], [b + T, y, at - T], [a, y, at - 2], [a, y, at + 2], [b, y, at - 2], [b, y, at + 2]);
   else P.push([at, y, a], [at, y, b], [at - T, y, a + T], [at + T, y, a - T], [at - T, y, b + T], [at + T, y, b - T], [at - 2, y, a], [at + 2, y, a], [at - 2, y, b], [at + 2, y, b]);
-  segs(dimPG, P); const s = textSprite(txt || fmt(Math.abs(b - a)), { h: 4.8 });
+  segs(dimPG, P); const s = textSprite(txt || fmt(Math.abs(b - a)), { h: 3.9 });
   if (axis === 'x') s.position.set((a + b) / 2, y, at - 2.6); else s.position.set(at + (at < 0 ? -1.5 - s.scale.x / 2 : 1.5 + s.scale.x / 2), y, (a + b) / 2); dimPG.add(s);
 }
 function chain(axis, start, list, at, z) { let p = start; for (const v of list) { dim(axis, p, p + v, at, z); p += v; } }
@@ -1184,7 +1184,7 @@ function dim3(a, b, off, txt, S) {
   P.push(A2, B2); const t = dir.clone().add(on).normalize().multiplyScalar(S * 0.55);
   P.push(A2.clone().sub(t), A2.clone().add(t), B2.clone().sub(t), B2.clone().add(t));
   const lg = new THREE.BufferGeometry().setFromPoints(P), ll = new THREE.LineSegments(lg, lineMat); ll.renderOrder = 9; detG.add(ll);
-  const sp = textSprite(txt || fmt(A.distanceTo(B)), { h: S * 2.9 }), mid = A2.clone().add(B2).multiplyScalar(0.5);
+  const sp = textSprite(txt || fmt(A.distanceTo(B)), { h: S * 2.35 }), mid = A2.clone().add(B2).multiplyScalar(0.5);
   const vertical = Math.abs(dir.y) > 0.7; const push = vertical ? S * 0.5 + sp.scale.x / 2 : S * 1.1;
   sp.position.copy(mid).addScaledVector(on, push); detG.add(sp);
 }
