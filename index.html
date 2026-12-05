@@ -13,7 +13,12 @@ aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;p
 #proj{font-size:13px;line-height:1.5}#proj b{font-size:16px;letter-spacing:.02em}
 #set{font-size:11.5px;color:var(--mut);margin:6px 0 14px}
 h4{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:18px 0 8px;font-weight:600}
-nav .grp{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--acc);margin:16px 0 6px;font-weight:600}
+nav .sec,.mzsec,.xsec{border-bottom:1px solid var(--line)}.mzsec{border-top:1px solid var(--line);margin-bottom:6px}nav .sec:first-child{border-top:1px solid var(--line)}
+nav button.grp,.mzsec button.grp,.xsec button.grp{display:flex;justify-content:space-between;align-items:center;border:0;border-radius:0;margin:0;padding:11px 2px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--acc);font-weight:600;background:none}
+nav button.grp i,.mzsec button.grp i,.xsec button.grp i{font-style:normal;font-size:16px;color:var(--mut);transition:transform .2s}nav .sec.open button.grp i,.mzsec.open button.grp i,.xsec.open button.grp i{transform:rotate(90deg)}
+.mzsec button.grp{width:100%;cursor:pointer;font-family:inherit}.mzsec button.grp em{font-style:normal;text-transform:none;letter-spacing:0;color:var(--mut);font-weight:500;margin-left:6px}.mzsec button.grp em b{color:#e74c3c}
+nav .items,.mzsec .items,.xsec .items{display:none;padding:0 0 10px}nav .sec.open .items,.mzsec.open .items,.xsec.open .items{display:block}
+.xsec button.grp{width:100%;cursor:pointer;font-family:inherit}.xsec button.grp em{font-style:normal;color:var(--flag);margin-left:auto;margin-right:8px;letter-spacing:0}.xsec:first-of-type{margin-top:8px}
 nav button{display:block;width:100%;text-align:left;background:none;border:1px solid var(--line);color:var(--tx);padding:8px 11px;border-radius:8px;margin:0 0 5px;cursor:pointer;font:inherit;font-size:13px}
 nav button small{display:block;color:var(--mut);font-size:10.5px;margin-top:1px}nav button.on{border-color:var(--acc);background:#2a261f}
 .el{display:block;width:100%;text-align:left;background:none;border:1px solid var(--line);color:var(--tx);padding:9px 11px;border-radius:8px;margin:0 0 6px;cursor:pointer;font:inherit}
@@ -67,11 +72,11 @@ aside{transition:transform .25s ease,opacity .25s}
 <aside>
   <div class="brand"><b>MILLWORK 3D</b><span>Design-intent visualization</span></div>
   <div id="proj"></div><div id="set"></div>
-  <div id="postep"></div><div id="montaz"></div>
-  <nav id="nav"></nav><div id="card"></div>
-  <h4>Finishes</h4><div id="finishes"></div>
-  <h4>Fixtures & hardware</h4><div id="fixtures"></div>
-  <h4>Open items / to confirm</h4><ul id="open"></ul>
+  <div class="sec mzsec" id="mzsec"><button class="grp" id="mzToggle"><span>Montaż <em id="mzSum"></em></span><i>›</i></button><div class="items"><div id="postep"></div><div id="montaz"></div></div></div>
+  <h4>Views</h4><nav id="nav"></nav><div id="card"></div>
+  <div class="sec xsec"><button class="grp" data-xsec>Finishes<i>›</i></button><div class="items"><div id="finishes"></div></div></div>
+  <div class="sec xsec"><button class="grp" data-xsec>Fixtures & hardware<i>›</i></button><div class="items"><div id="fixtures"></div></div></div>
+  <div class="sec xsec"><button class="grp" data-xsec>Open items / to confirm <em class="cnt"></em><i>›</i></button><div class="items"><ul id="open"></ul></div></div>
   <div class="disc">Visualization for design-intent illustration only, based on millwork shop drawings M120.10–M120.12 Rev 1 (05.21.26), approved as noted 06.02.2026. All dimensions to be field-verified. Fabrication per approved shop drawings. Doors, casings, stone, plumbing and lighting fixtures by others.</div>
 </aside>
 <div id="stage"><canvas id="c"></canvas>
@@ -420,6 +425,7 @@ function renderProgress() {
     box.append(ul);
   }
   box.append(h('button', { class: 'mz-btn mz-small', onclick: copyDay, text: 'Kopiuj podsumowanie dnia' }));
+  const sum = document.getElementById('mzSum'); if (sum) { sum.replaceChildren(`${pct}% · ${cnt.done}/${TRACK.length}`); if (cnt.problem) sum.append(' · ', h('b', { text: `⚠ ${cnt.problem}` })); }
 }
 function renderDots() {
   for (const el of document.querySelectorAll('[data-dot]')) { const id = el.dataset.dot; el.style.background = TRACK_IDS.has(id) && ready ? ST[st(id)].c : 'transparent'; }
@@ -1188,6 +1194,7 @@ function dim3(a, b, off, txt, S) {
   const vertical = Math.abs(dir.y) > 0.7; const push = vertical ? S * 0.5 + sp.scale.x / 2 : S * 1.1;
   sp.position.copy(mid).addScaledVector(on, push); detG.add(sp);
 }
+function openSecOf(sel) { const b = document.querySelector('#nav ' + sel); if (!b) return; const sec = b.closest('.sec'); if (sec && !sec.classList.contains('open')) { document.querySelectorAll('#nav .sec').forEach(x => x.classList.remove('open')); sec.classList.add('open'); } }
 function setGhost(group, on) {
   group.traverse(o => { if (!o.isMesh || o === reflector) return;
     if (on) { if (!o.userData.orig) o.userData.orig = o.material; o.material = M.ghost; } else if (o.userData.orig) { o.material = o.userData.orig; o.userData.orig = null; } });
@@ -1213,7 +1220,7 @@ function loadDetail(id) {
   const D = DETAILS.find(x => x.id === id); if (!D) return;
   mzSet(MZ.find(i => i.det === id) || MZ.find(i => i.el === D.iso[0]));
   clearDetail(); view = 'detail'; detail = D; curEl = D.iso[0]; dimsOff();
-  document.querySelectorAll('[data-view],[data-det]').forEach(b => b.classList.toggle('on', b.dataset.det === id));
+  document.querySelectorAll('[data-view],[data-det]').forEach(b => b.classList.toggle('on', b.dataset.det === id)); openSecOf(`[data-det="${id}"]`);
   for (const c of millG.children) { const on = D.iso.includes(c.name); c.visible = on || ghost; setGhost(c, !on); }
   roomG.visible = showRoom; ceilG.visible = false; frontWall.visible = false; poche.visible = false; setSpace(!showRoom);
   const gl = millG.getObjectByName('vanity'); if (gl && gl.userData.glow) gl.userData.glow.visible = false;
@@ -1290,11 +1297,13 @@ function ui() {
   $('proj').innerHTML = `<b>${PROJECT.name}</b><br>${PROJECT.address}<br>${PROJECT.room}`;
   $('set').textContent = PROJECT.set;
   const nav = $('nav'), ov = [['space', '3D space', 'All millwork on a grid – spin & explore'], ['3d', '3D overview', 'Whole room'], ['elev', 'Elevation A', 'M120.10 – all millwork'], ['plan', 'Plan', 'M120.11 plan 1'], ['walk', 'Eye level', 'Walk-in view']];
-  let h = '<div class="grp">Overview</div>' + ov.map(o => `<button data-view="${o[0]}">${o[1]}<small>${o[2]}</small></button>`).join('');
-  let grp = null; for (const D of DETAILS) { if (D.group !== grp) { grp = D.group; const E = ELEMENTS.find(e => e.title.startsWith(grp.split(' ')[0]) || e.id === D.iso[0]);
-      h += `<div class="grp">${grp}</div><button data-el="${D.iso[0]}">3D view<small>${E ? E.refs : ''}</small></button>`; }
-    h += `<button data-det="${D.id}">${D.title}<small>${D.refs}</small></button>`; }
-  nav.innerHTML = h;
+  // collapsible categories (accordion)
+  const secs = [{ name: 'Overview', html: ov.map(o => `<button data-view="${o[0]}">${o[1]}<small>${o[2]}</small></button>`).join('') }];
+  for (const D of DETAILS) { let sec = secs.find(x => x.name === D.group);
+    if (!sec) { const E = ELEMENTS.find(e => e.id === D.iso[0]); sec = { name: D.group, html: `<button data-el="${D.iso[0]}">3D view<small>${E ? E.refs : ''}</small></button>` }; secs.push(sec); }
+    sec.html += `<button data-det="${D.id}">${D.title}<small>${D.refs}</small></button>`; }
+  nav.innerHTML = secs.map((x, i) => `<div class="sec"><button class="grp" data-sec>${x.name}<i>›</i></button><div class="items">${x.html}</div></div>`).join('');
+  nav.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { const sec = b.parentElement, was = sec.classList.contains('open'); nav.querySelectorAll('.sec').forEach(x => x.classList.remove('open')); if (!was) sec.classList.add('open'); });
   nav.querySelectorAll('[data-det]').forEach(b => b.onclick = () => { loadDetail(b.dataset.det); document.body.classList.remove('side'); });
   nav.querySelectorAll('[data-el]').forEach(b => b.onclick = () => showEl(b.dataset.el));
   $('finishes').innerHTML = FINISHES.map(f => `<div class="fin"><i style="background:${f.color}"></i><div><b>${f.code}</b> ${f.name}<small>${f.note}</small></div></div>`).join('');
@@ -1338,6 +1347,11 @@ function ui() {
     if (el === 'vanity' && y > 44) loadDetail('M-elev'); else loadDetail(firstDetail(el, 'front'));
   });
   $('menu').onclick = () => document.body.classList.toggle('side');
+  document.querySelectorAll('[data-xsec]').forEach(b => b.onclick = () => b.parentElement.classList.toggle('open'));
+  { const c = document.querySelector('.xsec .cnt'); if (c) c.textContent = OPEN_ITEMS.length; }
+  { const ms = $('mzsec'), set = (v) => { ms.classList.toggle('open', v); try { localStorage.setItem('fb_mz_open', v ? '1' : '0'); } catch (e) {} };
+    let o = false; try { o = localStorage.getItem('fb_mz_open') === '1'; } catch (e) {} ms.classList.toggle('open', o);
+    $('mzToggle').onclick = () => set(!ms.classList.contains('open')); }
   const col = (v) => { document.body.classList.toggle('collapsed', v); $('collapse').textContent = v ? '›' : '‹'; try { localStorage.setItem('fb_side', v ? '1' : '0'); } catch (e) {} };
   const mob = () => matchMedia('(max-width: 760px)').matches;
   const isOpen = () => mob() ? document.body.classList.contains('side') : !document.body.classList.contains('collapsed');
@@ -1370,7 +1384,7 @@ function ui() {
 function showEl(id) {
   const e = ELEMENTS.find(x => x.id === id); document.querySelectorAll('[data-view],[data-det],[data-el]').forEach(b => b.classList.toggle('on', b.dataset.el === id));
   $('card').innerHTML = `<h3>${e.title}</h3><div class="refs">${e.refs}</div><table>${e.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table><p>${e.mat}</p>`;
-  el3d(id); document.body.classList.remove('side');
+  el3d(id); openSecOf(`[data-el="${id}"]`); document.body.classList.remove('side');
 }
 function firstDetail(el, kind) { const L2 = DETAILS.filter(d => d.iso[0] === el); return (L2.find(d => d.cam === kind) || L2[0]).id; }
 async function snap(k) {
